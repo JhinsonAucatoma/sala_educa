@@ -1,0 +1,25 @@
+
+# Android Studio
+.idea/
+*.iml
+
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Kotlin
+.kotlin/
+
+# Configuracion local
+local.properties
+
+# Compilacion nativa
+.externalNativeBuild/
+.cxx/
+
+# Capturas
+captures/
+
+# Documentos personales
+*.pdf
