@@ -1,14 +1,16 @@
 package com.example.vinculacion.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.vinculacion.LocalSalaSharedState
+import com.example.vinculacion.data.SalaStrings
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,8 +30,17 @@ fun HomeScreen(
     onNavigateToScanner: () -> Unit,
     onNavigateToAssistedReading: () -> Unit
 ) {
-    var selectedLanguage by remember { mutableStateOf("Español") }
+    val sharedState = LocalSalaSharedState.current
+    val strings = remember(sharedState.selectedLanguage) {
+        SalaStrings.forLanguage(sharedState.selectedLanguage)
+    }
     val languages = listOf("Español", "English", "Português", "Italiano")
+    val autonomyPercent = (sharedState.autonomyProgress * 100f).roundToInt().coerceIn(0, 100)
+    val autonomyLevelLabel = when {
+        autonomyPercent >= 80 -> strings.autonomyAdvanced
+        autonomyPercent >= 50 -> strings.autonomyIntermediate
+        else -> strings.autonomyInitial
+    }
 
     Scaffold(
         topBar = {
@@ -40,7 +54,7 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.MenuBook,
+                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp)
@@ -59,10 +73,10 @@ fun HomeScreen(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = Color(0xFFFEF3C7),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B))
+                        border = BorderStroke(1.dp, Color(0xFFF59E0B))
                     ) {
                         Text(
-                            text = "Modo Demo · Google Play",
+                            text = "${strings.demoModePrefix} · ${sharedState.selectedLanguage}",
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -80,38 +94,39 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Subtitle & Greeting
             Column {
                 Text(
-                    text = "TU ESPACIO DE LECTURA",
+                    text = strings.homeSubtitle,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF00897B)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "¡Hola, Mateo!",
+                    text = strings.homeGreeting,
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A)
                 )
                 Text(
-                    text = "Aprende a tu ritmo, una palabra a la vez.",
+                    text = strings.homeTagline,
                     fontSize = 14.sp,
                     color = Color(0xFF64748B)
                 )
             }
 
-            // Language Selector
+            // Language Selector (synced with LocalSalaSharedState)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = "🌐", fontSize = 14.sp)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Idioma de lectura",
+                        text = "${strings.homeReadingLanguage} (${sharedState.selectedLanguage})",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF334155)
@@ -119,13 +134,15 @@ fun HomeScreen(
                 }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                 ) {
                     languages.forEach { lang ->
-                        val isSelected = lang == selectedLanguage
+                        val isSelected = lang == sharedState.selectedLanguage
                         FilterChip(
                             selected = isSelected,
-                            onClick = { selectedLanguage = lang },
+                            onClick = { sharedState.onLanguageSelected(lang) },
                             label = { Text(lang) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFF1E3A8A),
@@ -164,7 +181,7 @@ fun HomeScreen(
                         )
                     }
                     Text(
-                        text = "Hoy practicaremos con un texto de Estudios Sociales.",
+                        text = strings.homeScannerCardTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -183,7 +200,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Escanear texto del libro",
+                            text = strings.homeScanButton,
                             color = Color(0xFF1E3A8A),
                             fontWeight = FontWeight.Bold
                         )
@@ -191,7 +208,7 @@ fun HomeScreen(
                 }
             }
 
-            // Autonomy Level Card
+            // Autonomy Level Card (synced with LocalSalaSharedState)
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -210,27 +227,27 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Nivel de Autonomía",
+                            text = strings.homeAutonomyTitle,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF334155)
                         )
                         Text(
-                            text = "Intermedio · 65%",
+                            text = "$autonomyLevelLabel · $autonomyPercent%",
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF00897B)
                         )
                     }
                     LinearProgressIndicator(
-                        progress = { 0.65f },
+                        progress = { sharedState.autonomyProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
                         color = Color(0xFF00BFA5),
-                        trackColor = Color(0xFFE2E8F0),
+                        trackColor = Color(0xFFE2E8F0)
                     )
                     Text(
-                        text = "Cada lectura te ayuda a necesitar menos apoyo.",
+                        text = strings.homeCurrentWordHint(sharedState.selectedWord),
                         fontSize = 12.sp,
                         color = Color(0xFF64748B)
                     )
